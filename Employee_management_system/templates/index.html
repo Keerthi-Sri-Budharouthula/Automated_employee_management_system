@@ -1,0 +1,201 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+
+<h2 class="mb-4">Dashboard</h2>
+
+<div class="row g-3 mb-4">
+
+    <div class="col-md-3">
+        <div class="card dashboard-card bg-primary text-white">
+            <div class="card-body">
+                <h6>Total Employees</h6>
+                <h2>{{ total_employees }}</h2>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card dashboard-card bg-success text-white">
+            <div class="card-body">
+                <h6>Total Payroll</h6>
+                <h2>₹{{ "%.2f"|format(total_payroll) }}</h2>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card dashboard-card bg-warning text-dark">
+            <div class="card-body">
+                <h6>Departments</h6>
+                <h2>{{ department_count }}</h2>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card dashboard-card bg-dark text-white">
+            <div class="card-body">
+                <h6>Average Salary</h6>
+                <h2>₹{{ "%.2f"|format(average_salary) }}</h2>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<div class="card p-3 mb-4">
+
+    <form method="GET" action="/" class="row g-2">
+
+        <div class="col-md-5">
+            <input
+                type="text"
+                name="search"
+                class="form-control"
+                placeholder="Search by ID or name"
+                value="{{ search }}"
+            >
+        </div>
+
+        <div class="col-md-4">
+            <select name="department" class="form-select">
+                <option value="">All Departments</option>
+
+                {% for dept in departments %}
+                    <option value="{{ dept }}"
+                    {% if selected_department == dept %}selected{% endif %}>
+                        {{ dept }}
+                    </option>
+                {% endfor %}
+
+            </select>
+        </div>
+
+        <div class="col-md-3">
+            <button class="btn btn-primary w-100">
+                Search
+            </button>
+        </div>
+
+    </form>
+
+</div>
+
+
+<div class="card p-4 mb-4">
+
+    <h4>Automated Payroll Management</h4>
+
+    <p class="text-muted">
+        Generate monthly employee salary reports.
+    </p>
+
+    <form method="POST" action="/payroll/run">
+
+        <div class="row g-3">
+
+            <div class="col-md-6">
+                <label class="form-label">
+                    Payroll Month
+                </label>
+
+                <input
+                    type="month"
+                    name="month"
+                    class="form-control"
+                    required
+                >
+            </div>
+
+            <div class="col-md-6 d-flex align-items-end">
+
+                <button class="btn btn-success w-100">
+                    Generate Payroll
+                </button>
+
+            </div>
+
+        </div>
+
+    </form>
+
+</div>
+
+
+<div class="d-flex justify-content-between mb-3">
+
+    <h4>Employee Directory</h4>
+
+    <a href="/export" class="btn btn-success">
+        Download Excel Report
+    </a>
+
+</div>
+
+<div class="table-responsive">
+
+<table class="table table-bordered table-hover">
+
+    <thead class="table-dark">
+        <tr>
+            <th>ID</th>
+            <th>Name</th>
+            <th>Department</th>
+            <th>Designation</th>
+            <th>Basic Salary</th>
+            <th>Net Salary</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+
+    <tbody>
+
+    {% for emp in employees %}
+
+        <tr>
+            <td>{{ emp.employee_id }}</td>
+            <td>{{ emp.name }}</td>
+            <td>{{ emp.department }}</td>
+            <td>{{ emp.designation }}</td>
+
+            <td>₹{{ "%.2f"|format(emp.basic_salary) }}</td>
+
+            <td>₹{{ "%.2f"|format(emp.net_salary) }}</td>
+
+            <td>
+                <a href="/edit/{{ emp.employee_id }}"
+                   class="btn btn-sm btn-warning">
+                    Edit
+                </a>
+
+                <form method="POST"
+                      action="/delete/{{ emp.employee_id }}"
+                      class="d-inline delete-form">
+
+                    <button class="btn btn-sm btn-danger">
+                        Delete
+                    </button>
+
+                </form>
+            </td>
+        </tr>
+
+    {% else %}
+
+        <tr>
+            <td colspan="7" class="text-center">
+                No employees found.
+            </td>
+        </tr>
+
+    {% endfor %}
+
+    </tbody>
+
+</table>
+
+</div>
+
+{% endblock %}

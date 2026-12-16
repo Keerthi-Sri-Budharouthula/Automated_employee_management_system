@@ -1,0 +1,122 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+
+<h2 class="mb-4">
+    {% if employee %}
+        Update Employee
+    {% else %}
+        Add New Employee
+    {% endif %}
+</h2>
+
+<div class="card p-4">
+
+<form method="POST">
+
+    <div class="mb-3">
+        <label class="form-label">Employee ID</label>
+
+        <input
+            type="text"
+            name="employee_id"
+            class="form-control"
+            value="{{ employee.employee_id if employee else '' }}"
+            {% if employee %}readonly{% else %}required{% endif %}
+        >
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Employee Name</label>
+
+        <input
+            type="text"
+            name="name"
+            class="form-control"
+            value="{{ employee.name if employee else '' }}"
+            required
+        >
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Department</label>
+
+        <input
+            type="text"
+            name="department"
+            class="form-control"
+            value="{{ employee.department if employee else '' }}"
+            required
+        >
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Designation</label>
+
+        <input
+            type="text"
+            name="designation"
+            class="form-control"
+            value="{{ employee.designation if employee else '' }}"
+            required
+        >
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Basic Salary</label>
+
+        <input
+            type="number"
+            name="basic_salary"
+            class="form-control"
+            min="0"
+            step="0.01"
+            value="{{ employee.basic_salary if employee else '' }}"
+            required
+        >
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Bonus Percentage</label>
+
+        <input
+            type="number"
+            name="bonus_rate"
+            class="form-control"
+            min="0"
+            max="100"
+            step="0.01"
+            value="{{ employee.bonus_rate if employee else 0 }}"
+            required
+        >
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Deduction Percentage</label>
+
+        <input
+            type="number"
+            name="deduction_rate"
+            class="form-control"
+            min="0"
+            max="100"
+            step="0.01"
+            value="{{ employee.deduction_rate if employee else 0 }}"
+            required
+        >
+    </div>
+
+    <button type="submit" class="btn btn-primary">
+        Save Employee
+    </button>
+
+    <a href="/" class="btn btn-secondary">
+        Cancel
+    </a>
+
+</form>
+
+</div>
+
+{% endblock %}

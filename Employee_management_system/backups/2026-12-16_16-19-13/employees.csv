@@ -1,0 +1,6 @@
+employee_id,name,department,designation,basic_salary,bonus_rate,deduction_rate
+E101,Mohan,IT,Developer,50000,10,5
+E102,Priya,HR,Manager,60000,15,8
+E103,Arjun,Finance,Accountant,45000,8,4
+E104,Anjali,IT,Tester,40000,10,5
+E105,Kiran,Sales,Executive,35000,12,3
