@@ -56,7 +56,7 @@ def dashboard():
         total_payroll = salary_df["net_salary"].sum()
         average_salary = (
             salary_df["net_salary"].mean()
-        )
+        ) 
 
         department_count = len(departments)
 
