@@ -1,5 +1,6 @@
 
 import os
+import sqlite3
 from pathlib import Path
 from datetime import date
 
@@ -17,7 +18,10 @@ from flask import (
     session
 )
 
-from werkzeug.security import check_password_hash
+from werkzeug.security import (
+    check_password_hash,
+    generate_password_hash
+)
 
 from auth import get_user, login_required, role_required
 from payroll import generate_payroll
@@ -26,10 +30,13 @@ from file_handler import load_employees, save_employees
 from salary import calculate_salary, export_excel
 
 
-# Load environment variables
-load_dotenv()
+# ---------------- CONFIGURATION ----------------
 
-# Create Flask application
+BASE_DIR = Path(__file__).resolve().parent
+DB_PATH = BASE_DIR / "data" / "users.db"
+
+load_dotenv(BASE_DIR / ".env")
+
 app = Flask(__name__)
 
 app.secret_key = os.getenv("FLASK_SECRET_KEY")
@@ -37,11 +44,75 @@ app.secret_key = os.getenv("FLASK_SECRET_KEY")
 if not app.secret_key:
     raise RuntimeError("FLASK_SECRET_KEY is not configured")
 
-# Session security settings
 app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
-app.config["SESSION_COOKIE_SECURE"] = False  # True when using HTTPS
+app.config["SESSION_COOKIE_SECURE"] = False  # True when deployed with HTTPS
 
+
+
+
+# ---------------- CREATE USER ----------------
+
+@login_required
+@role_required("Admin")
+
+@app.route("/users/create", methods=["GET", "POST"])
+def create_user():
+
+    # If already logged in, return to dashboard
+    if session.get("user_id"):
+        return redirect(url_for("dashboard"))
+
+    if request.method == "POST":
+
+        username = request.form.get("username", "").strip()
+        password = request.form.get("password", "")
+
+        if not username or not password:
+            flash("All fields are required.", "danger")
+            return render_template("create_user.html")
+
+        if len(password) < 8:
+            flash("Password must contain at least 8 characters.", "danger")
+            return render_template("create_user.html")
+
+        with sqlite3.connect(DB_PATH) as conn:
+
+            conn.row_factory = sqlite3.Row
+
+            user_count = conn.execute(
+                "SELECT COUNT(*) FROM users"
+            ).fetchone()[0]
+
+            existing_user = conn.execute(
+                "SELECT id FROM users WHERE username = ?",
+                (username,)
+            ).fetchone()
+
+            if existing_user:
+                flash("Username already exists. Please login.", "warning")
+                return redirect(url_for("login"))
+
+            # First account becomes Admin.
+            # Other public registrations become Viewer.
+            role = "Admin" if user_count == 0 else "Viewer"
+
+            hashed_password = generate_password_hash(password)
+
+            conn.execute(
+                """
+                INSERT INTO users (username, password, role)
+                VALUES (?, ?, ?)
+                """,
+                (username, hashed_password, role)
+            )
+
+            conn.commit()
+
+        flash("Account created successfully. Please login.", "success")
+        return redirect(url_for("login"))
+
+    return render_template("create_user.html")
 
 # ---------------- LOGIN ----------------
 
@@ -98,23 +169,9 @@ def dashboard():
     search = request.args.get("search", "").strip()
     department = request.args.get("department", "").strip()
 
+    role = session.get("role")
+
     if not df.empty:
-
-        if search:
-            df = df[
-                df["employee_id"].str.contains(
-                    search, case=False, na=False
-                ) |
-                df["name"].str.contains(
-                    search, case=False, na=False
-                )
-            ]
-
-        if department:
-            df = df[
-                df["department"].str.lower() ==
-                department.lower()
-            ]
 
         all_df = load_employees()
 
@@ -122,16 +179,54 @@ def dashboard():
             all_df["department"].dropna().unique()
         )
 
-        salary_df = calculate_salary(all_df)
+        # Search employees
+        if search:
+
+            df = df[
+                df["employee_id"].astype(str).str.contains(
+                    search, case=False, na=False
+                )
+                |
+                df["name"].astype(str).str.contains(
+                    search, case=False, na=False
+                )
+            ]
+
+        # Filter by department
+        if department:
+
+            df = df[
+                df["department"].str.lower() == department.lower()
+            ]
 
         total_employees = len(all_df)
-        total_payroll = salary_df["net_salary"].sum()
-
-        average_salary = salary_df["net_salary"].mean()
-
         department_count = len(departments)
 
-        df = calculate_salary(df)
+        # Salary information only for authorized roles
+        if role != "Viewer":
+
+            salary_df = calculate_salary(all_df)
+
+            total_payroll = salary_df["net_salary"].sum()
+            average_salary = salary_df["net_salary"].mean()
+
+            df = calculate_salary(df)
+
+        else:
+
+            total_payroll = 0
+            average_salary = 0
+
+            # Do not send salary information to Viewer
+            df = df.drop(
+                columns=[
+                    "basic_salary",
+                    "bonus_rate",
+                    "deduction_rate",
+                    "net_salary"
+                ],
+                errors="ignore"
+            )
 
     else:
 
@@ -152,6 +247,7 @@ def dashboard():
         search=search,
         selected_department=department
     )
+
 
 
 # ---------------- ADD EMPLOYEE ----------------
@@ -337,8 +433,10 @@ def export_report():
 
     export_excel(df)
 
+    report_path = BASE_DIR / "reports" / "employees_report.xlsx"
+
     return send_file(
-        Path("reports/employees_report.xlsx"),
+        report_path,
         as_attachment=True
     )
 
