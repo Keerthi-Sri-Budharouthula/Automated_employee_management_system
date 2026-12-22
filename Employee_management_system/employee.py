@@ -199,15 +199,15 @@ def generate_employee_id():
     df = load_employees()
 
     if df.empty:
-        return "EMP001"
+        return "E001"
 
     numbers = (
         df["employee_id"]
-        .str.extract(r"EMP(\d+)", expand=False)
+        .str.extract(r"E(\d+)", expand=False)
         .dropna()
         .astype(int)
     )
 
     next_id = numbers.max() + 1 if not numbers.empty else 1
 
-    return f"EMP{next_id:03d}"
+    return f"E{next_id:03d}"

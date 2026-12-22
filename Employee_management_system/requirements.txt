@@ -1,4 +1,6 @@
-Pandas
+pandas
 numpy
 openpyxl
 flask
+schedule
+python-dotenv

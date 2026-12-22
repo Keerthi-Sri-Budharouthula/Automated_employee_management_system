@@ -1,12 +1,22 @@
 
 import schedule
 import time
+
 from datetime import date
 
 from automation import backup_data
 from payroll import generate_payroll
 
 
+# Daily backup function
+def daily_backup():
+
+    print("Starting daily backup...")
+
+    backup_data()
+
+
+# Monthly payroll function
 def monthly_payroll():
 
     today = date.today()
@@ -15,21 +25,23 @@ def monthly_payroll():
 
         month = today.strftime("%Y-%m")
 
+        print(f"Generating payroll for {month}")
+
         generate_payroll(month)
 
 
-# Automatic backup every day at 9 PM
-schedule.every().day.at("21:00").do(backup_data)
+# Schedule backup every day at 11 PM
+schedule.every().day.at("23:00").do(daily_backup)
 
-# Check and generate payroll every month at 9 AM on day 1
+
+# Check daily whether it is the first day of the month
 schedule.every().day.at("09:00").do(monthly_payroll)
 
 
-print("Employee Management Automation Started")
-print("Daily backup: 9:00 PM")
-print("Monthly payroll: 1st day at 9:00 AM")
+print("Background scheduler started...")
 
 
+# Keep scheduler running
 while True:
 
     schedule.run_pending()
